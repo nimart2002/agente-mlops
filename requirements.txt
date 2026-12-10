@@ -1,0 +1,15 @@
+chromadb
+google-genai
+python-dotenv
+langchain-community
+langchain-text-splitters
+langchain-core
+pypdf
+pandas
+streamlit
+langgraph
+langchain-google-genai
+fastapi
+uvicorn[standard]
+sqlmodel
+psycopg2-binary
