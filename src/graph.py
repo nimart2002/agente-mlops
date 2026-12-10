@@ -1,7 +1,8 @@
 import json
+import time
 from datetime import datetime, timezone
 
-from google.genai import types
+from google.genai import types, errors
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph import END, START, StateGraph
 
@@ -10,6 +11,10 @@ from rag.client import get_client
 from src.llm import invocar
 from src.state import EstadoAgente
 from src.tools import ejecutar_tool
+
+MAX_REINTENTOS_ESPECIALISTA = 3
+ESPERA_BASE_ESPECIALISTA = 5  # segundos
+
 
 DECLARACIONES_TOOLS = {
     "RAG_responder": types.FunctionDeclaration(
@@ -66,6 +71,17 @@ DECLARACIONES_TOOLS = {
     ),
 }
 
+def _generar_con_reintentos(client, **kwargs):
+    """Reintenta la llamada al LLM ante errores transitorios (429/503)."""
+    for intento in range(MAX_REINTENTOS_ESPECIALISTA):
+        try:
+            return client.models.generate_content(**kwargs)
+        except errors.APIError as error:
+            codigo = getattr(error, "status_code", None) or getattr(error, "code", None)
+            ultimo_intento = intento == MAX_REINTENTOS_ESPECIALISTA - 1
+            if codigo not in (429, 503) or ultimo_intento:
+                raise
+            time.sleep(ESPERA_BASE_ESPECIALISTA * (intento + 1))
 
 def _ejecutar_especialista(
     system_prompt: str, pedido: str, tools_del_especialista: list[str]
@@ -90,7 +106,7 @@ def _ejecutar_especialista(
     trazas: list[str] = []
 
     for _ in range(MAX_STEPS):
-        respuesta = client.models.generate_content(model=AGENT_MODEL, contents=contents, config=config_fc)
+        respuesta = _generar_con_reintentos(client, model=AGENT_MODEL, contents=contents, config=config_fc)
         llamadas = list(respuesta.function_calls or [])
 
         if not llamadas:
