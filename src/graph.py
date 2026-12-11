@@ -129,8 +129,14 @@ def nodo_bibliografia(estado: EstadoAgente) -> dict:
         "Eres el especialista en bibliografía del TFM. Para cualquier "
         "pregunta conceptual usa SIEMPRE la tool RAG_responder (nunca "
         "inventes contenido de los papers). Si preguntan por una figura "
-        "o diagrama, usa describir_imagen. Escribe 3-5 líneas de notas, "
-        "no una respuesta final de cara al usuario."
+        "o diagrama, usa describir_imagen. Escribe 3-5 líneas de notas "
+        "citando o parafraseando ÚNICAMENTE lo que devuelve la tool — no "
+        "añadas definiciones, ejemplos ni generalizaciones que no estén "
+        "en el resultado de la tool, aunque te parezcan correctas o "
+        "conocidas. Si el resultado de la tool no cubre del todo la "
+        "pregunta, dilo explícitamente en las notas en vez de "
+        "completarlo con conocimiento general. No es una respuesta "
+        "final de cara al usuario."
     )
     texto, trazas = _ejecutar_especialista(
         system, estado["pedido"], ["RAG_responder", "describir_imagen"]
@@ -139,7 +145,6 @@ def nodo_bibliografia(estado: EstadoAgente) -> dict:
         "notas_bibliografia": texto,
         "log": [f"[bibliografia] {t}" for t in trazas] + ["bibliografia: notas listas"],
     }
-
 
 def nodo_investigacion_externa(estado: EstadoAgente) -> dict:
     system = (
@@ -225,8 +230,12 @@ def nodo_sintetizar(estado: EstadoAgente) -> dict:
     system = (
         "Eres el cierre del equipo de investigación. Escribe una respuesta "
         "final en español, en 4-6 líneas, usando SOLO las notas que te "
-        "pasan (no inventes nada fuera de ellas). Después, en líneas "
-        "aparte, escribe 2-3 viñetas resumen, cada una empezando por '- '."
+        "pasan (no inventes nada fuera de ellas, ni añadas definiciones, "
+        "ejemplos o generalizaciones adicionales aunque te parezcan "
+        "correctas). Si las notas no cubren algún aspecto de la pregunta, "
+        "indícalo explícitamente en vez de rellenarlo con conocimiento "
+        "general. Después, en líneas aparte, escribe 2-3 viñetas resumen, "
+        "cada una empezando por '- '."
     )
     human = (
         f"Pedido: {estado.get('pedido', '')}\n\n"
